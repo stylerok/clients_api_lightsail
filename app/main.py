@@ -1,4 +1,6 @@
 
+from contextlib import asynccontextmanager
+from sqlalchemy import text
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -10,8 +12,8 @@ from app.auth import (
     require_admin,
     verify_password,
 )
-from app.database import get_db
-from app.models import Order, Product, User
+from app.database import Base, engine, get_db
+from app.models import Document, Order, Product, User
 from app.schemas import (
     OrderCreate,
     OrderOut,
@@ -24,7 +26,22 @@ from app.schemas import (
 )
 
 
-app = FastAPI(title="Clients API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with engine.begin() as connection:
+        connection.execute(
+            text("CREATE EXTENSION IF NOT EXISTS vector")
+        )
+
+    Base.metadata.create_all(bind=engine)
+
+    yield
+
+
+app = FastAPI(
+    title="Clients API",
+    lifespan=lifespan
+)
 
 
 # AUTHENTICATION
