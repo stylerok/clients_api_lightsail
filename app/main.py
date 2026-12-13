@@ -291,3 +291,7 @@ def health_check():
         "status": "ok",
         "service": "Clients API"
     }
+
+@app.get("/version")
+def get_version():
+    return {"version": "1.1.0"}
